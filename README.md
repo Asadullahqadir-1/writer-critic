@@ -1,0 +1,34 @@
+# Writer and Critic
+
+Two AI roles work together: one writes, the other marks it, until the draft is good enough.
+
+Runs on your own computer with a free local model. No API key, no paid service.
+
+## Set up
+
+Install [Ollama](https://ollama.com) and Python 3.11 or newer, then:
+
+```
+ollama create local-ai -f Modelfile
+pip install -r requirements.txt
+```
+
+## Use it
+
+```
+python agents.py "Explain how rainbows form to a 10 year old" --words 120
+```
+
+## How it works
+
+1. The writer produces a draft.
+2. The critic marks it for the brief, clarity and detail, and lists up to three fixes.
+3. The writer revises. This repeats until every mark is 4 or more, or the rounds run out.
+4. The best draft is kept, because a rewrite is sometimes worse.
+
+## Limits
+
+- Both roles use the same model, so the critic shares the writer's blind spots.
+- The critic judges the writing, not the facts. Check facts yourself.
+- The automated tests (`pytest`) use a stand-in for the model. Answer quality with a real model
+  has not been measured.

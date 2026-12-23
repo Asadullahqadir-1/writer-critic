@@ -1,0 +1,38 @@
+import pytest
+from pydantic import ValidationError
+
+import agents
+from agents import Marks, write
+
+
+def marks(a, b, c, *fixes):
+    return Marks(answers_the_brief=a, clear=b, specific=c, fixes=list(fixes))
+
+
+def play(monkeypatch, drafts, scores):
+    prompts, drafts, scores = [], iter(drafts), iter(scores)
+    monkeypatch.setattr(agents, "ask", lambda system, user: prompts.append(user) or next(drafts))
+    monkeypatch.setattr(agents, "ask_json", lambda *a: next(scores))
+    return prompts
+
+
+def test_stops_when_good_enough_and_passes_on_the_fixes(monkeypatch):
+    prompts = play(monkeypatch, ["one", "two"], [marks(3, 4, 4, "Add an example"), marks(4, 5, 4)])
+    text, history = write("brief", 10, 5)
+    assert text == "two" and len(history) == 2 and "Add an example" in prompts[1]
+
+
+def test_keeps_the_best_draft_when_a_rewrite_is_worse(monkeypatch):
+    play(monkeypatch, ["good", "worse"], [marks(4, 4, 3), marks(2, 2, 2)])
+    assert write("brief", 10, 2)[0] == "good"
+
+
+def test_length_is_counted_in_code(monkeypatch):
+    prompts = play(monkeypatch, ["a b c d e", "a b"], [marks(5, 5, 5), marks(4, 4, 4)])
+    assert write("brief", 3, 3)[0] == "a b"
+    assert "from 5 to under 3 words" in prompts[1]
+
+
+def test_marks_must_be_in_range():
+    with pytest.raises(ValidationError):
+        marks(9, 1, 1)
