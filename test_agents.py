@@ -79,3 +79,14 @@ def test_every_draft_can_be_shown(monkeypatch, capsys):
     agents.main()
     out = capsys.readouterr().out
     assert "first try" in out and out.count("second try") == 2
+
+
+def test_your_own_text_is_the_first_draft(tmp_path, monkeypatch, capsys):
+    (tmp_path / "mine.txt").write_text("my own words\n", encoding="utf-8")
+    prompts = play(monkeypatch, ["better words"], [marks(3, 3, 3, "Be warmer"), marks(5, 5, 5)])
+    monkeypatch.setattr("sys.argv", ["agents.py", "brief", "--draft", str(tmp_path / "mine.txt")])
+    agents.main()
+    assert len(prompts) == 1 and "my own words" in prompts[0] and "better words" in capsys.readouterr().out
+    (tmp_path / "mine.txt").write_text(" ", encoding="utf-8")
+    with pytest.raises(ValueError, match="is empty"):
+        agents.main()
