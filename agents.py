@@ -1,4 +1,5 @@
-"""Usage: python agents.py "Explain how rainbows form to a 10 year old" [--words 150] [--rounds 3] [--save text.md]"""
+"""Usage: python agents.py "Explain how rainbows form to a 10 year old" [--words 150] [--rounds 3] [--save text.md]
+       python agents.py @brief.txt          reads a longer brief from a file"""
 import argparse
 from pathlib import Path
 
@@ -67,13 +68,19 @@ def main():
     if args.rounds < 1 or args.words < 1:
         raise ValueError("--rounds and --words must be at least 1.")
 
+    brief = args.brief
+    if brief.startswith("@"):
+        brief = Path(brief[1:]).read_text(encoding="utf-8-sig")
+    if not brief.strip():
+        raise ValueError("The brief is empty.")
+
     def report(number, marks, length):
         print(f"Round {number}: brief {marks.answers_the_brief}/5, clear {marks.clear}/5, "
               f"specific {marks.specific}/5, {length} words")
         for fix in marks.fixes[:3]:
             print(f"  - {fix}")
 
-    text = write(args.brief, args.words, args.rounds, report)[0]
+    text = write(brief, args.words, args.rounds, report)[0]
     print("\n" + text)
     if args.save:
         args.save.write_text(text + "\n", encoding="utf-8")
