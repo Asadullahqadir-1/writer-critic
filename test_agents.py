@@ -63,3 +63,11 @@ def test_the_brief_can_come_from_a_file(tmp_path, monkeypatch):
     monkeypatch.setattr("sys.argv", ["agents.py", "  "])
     with pytest.raises(ValueError, match="empty"):
         agents.main()
+
+
+def test_both_the_writer_and_the_editor_know_the_tone(monkeypatch):
+    seen = []
+    monkeypatch.setattr(agents, "ask", lambda system, user: seen.append(system) or "text")
+    monkeypatch.setattr(agents, "ask_json", lambda system, user, shape: seen.append(user) or marks(5, 5, 5))
+    write("brief", 10, 1, tone="formal")
+    assert all("Tone: formal" in text for text in seen) and len(seen) == 2

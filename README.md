@@ -17,6 +17,7 @@ pip install -r requirements.txt
 
 ```
 python agents.py "Explain how rainbows form to a 10 year old" --words 120
+python agents.py "Invite the neighbours to a street party" --tone "warm and simple"
 ```
 
 For a longer brief, put it in a file and run `python agents.py "@brief.txt"`.
