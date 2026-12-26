@@ -71,3 +71,11 @@ def test_both_the_writer_and_the_editor_know_the_tone(monkeypatch):
     monkeypatch.setattr(agents, "ask_json", lambda system, user, shape: seen.append(user) or marks(5, 5, 5))
     write("brief", 10, 1, tone="formal")
     assert all("Tone: formal" in text for text in seen) and len(seen) == 2
+
+
+def test_every_draft_can_be_shown(monkeypatch, capsys):
+    play(monkeypatch, ["first try", "second try"], [marks(3, 3, 3, "More"), marks(5, 5, 5)])
+    monkeypatch.setattr("sys.argv", ["agents.py", "brief", "--show"])
+    agents.main()
+    out = capsys.readouterr().out
+    assert "first try" in out and out.count("second try") == 2

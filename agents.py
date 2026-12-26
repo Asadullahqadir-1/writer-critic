@@ -1,4 +1,4 @@
-"""Usage: python agents.py "Explain how rainbows form to a 10 year old" [--words 150] [--rounds 3] [--save text.md] [--tone "warm and simple"]
+"""Usage: python agents.py "Explain how rainbows form to a 10 year old" [--words 150] [--rounds 3] [--save text.md] [--tone "warm and simple"] [--show]
        python agents.py @brief.txt          reads a longer brief from a file"""
 import argparse
 from pathlib import Path
@@ -41,7 +41,7 @@ def write(brief: str, words: int, rounds: int, report=lambda *a: None, tone: str
         length = len(draft.split())
         too_long = length > words  # counted in code, because models count badly
         history.append(marks)
-        report(number, marks, length)
+        report(number, marks, length, draft)
         score = (0 if too_long else 1, marks.total)
         if score > best_score:
             best, best_score = draft, score
@@ -63,6 +63,7 @@ def main():
     parser.add_argument("--words", type=int, default=150)
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--tone", default="", help="for example: warm and simple")
+    parser.add_argument("--show", action="store_true", help="also print the draft of every round")
     parser.add_argument("--save", type=Path, help="write the best draft to a new file")
     args = parser.parse_args()
     if args.save and args.save.exists():
@@ -76,7 +77,9 @@ def main():
     if not brief.strip():
         raise ValueError("The brief is empty.")
 
-    def report(number, marks, length):
+    def report(number, marks, length, draft):
+        if args.show:
+            print(f"\n{draft}\n")
         print(f"Round {number}: brief {marks.answers_the_brief}/5, clear {marks.clear}/5, "
               f"specific {marks.specific}/5, {length} words")
         for fix in marks.fixes[:3]:

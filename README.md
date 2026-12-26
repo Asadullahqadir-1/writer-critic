@@ -20,6 +20,8 @@ python agents.py "Explain how rainbows form to a 10 year old" --words 120
 python agents.py "Invite the neighbours to a street party" --tone "warm and simple"
 ```
 
+Add `--show` to print the draft of every round, so you can see what the editor changed.
+
 For a longer brief, put it in a file and run `python agents.py "@brief.txt"`.
 
 Add `--save rainbow.md` to keep the best draft in a new file.
