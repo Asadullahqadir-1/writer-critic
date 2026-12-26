@@ -36,3 +36,9 @@ def test_length_is_counted_in_code(monkeypatch):
 def test_marks_must_be_in_range():
     with pytest.raises(ValidationError):
         marks(9, 1, 1)
+
+
+def test_low_marks_without_reasons_still_give_the_writer_something_to_do(monkeypatch):
+    prompts = play(monkeypatch, ["one", "two"], [marks(4, 2, 4, " "), marks(4, 4, 4)])
+    assert write("brief", 10, 2)[0] == "two"
+    assert "low marks for: clear." in prompts[1]

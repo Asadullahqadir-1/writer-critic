@@ -45,7 +45,11 @@ def write(brief: str, words: int, rounds: int, report=lambda *a: None) -> tuple[
         if marks.lowest >= PASS_MARK and not too_long:
             break
         if number < rounds:
-            fixes = marks.fixes[:3] + ([f"Cut it from {length} to under {words} words."] if too_long else [])
+            weak = [name.replace("_", " ") for name in ("answers_the_brief", "clear", "specific") if getattr(marks, name) < PASS_MARK]
+            fixes = [f for f in marks.fixes if f.strip()][:3]
+            if not fixes and weak:  # a small model sometimes gives low marks without saying why
+                fixes = [f"An editor gave low marks for: {', '.join(weak)}. Improve that."]
+            fixes += ([f"Cut it from {length} to under {words} words."] if too_long else [])
             draft = ask(writer, f"Brief: {brief}\n\nYour draft:\n{draft}\n\nMake these changes:\n- " + "\n- ".join(fixes))
     return best, history
 
