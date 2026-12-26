@@ -1,5 +1,6 @@
-"""Usage: python agents.py "Explain how rainbows form to a 10 year old" [--words 150] [--rounds 3]"""
+"""Usage: python agents.py "Explain how rainbows form to a 10 year old" [--words 150] [--rounds 3] [--save text.md]"""
 import argparse
+from pathlib import Path
 
 from pydantic import BaseModel, Field
 
@@ -59,7 +60,10 @@ def main():
     parser.add_argument("brief")
     parser.add_argument("--words", type=int, default=150)
     parser.add_argument("--rounds", type=int, default=3)
+    parser.add_argument("--save", type=Path, help="write the best draft to a new file")
     args = parser.parse_args()
+    if args.save and args.save.exists():
+        raise ValueError(f"{args.save} already exists. Choose another name.")
     if args.rounds < 1 or args.words < 1:
         raise ValueError("--rounds and --words must be at least 1.")
 
@@ -69,7 +73,11 @@ def main():
         for fix in marks.fixes[:3]:
             print(f"  - {fix}")
 
-    print("\n" + write(args.brief, args.words, args.rounds, report)[0])
+    text = write(args.brief, args.words, args.rounds, report)[0]
+    print("\n" + text)
+    if args.save:
+        args.save.write_text(text + "\n", encoding="utf-8")
+        print(f"\nSaved to {args.save}")
 
 
 if __name__ == "__main__":

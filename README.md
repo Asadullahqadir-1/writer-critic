@@ -19,6 +19,8 @@ pip install -r requirements.txt
 python agents.py "Explain how rainbows form to a 10 year old" --words 120
 ```
 
+Add `--save rainbow.md` to keep the best draft in a new file.
+
 ## How it works
 
 1. The writer produces a draft.

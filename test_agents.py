@@ -42,3 +42,13 @@ def test_low_marks_without_reasons_still_give_the_writer_something_to_do(monkeyp
     prompts = play(monkeypatch, ["one", "two"], [marks(4, 2, 4, " "), marks(4, 4, 4)])
     assert write("brief", 10, 2)[0] == "two"
     assert "low marks for: clear." in prompts[1]
+
+
+def test_the_best_draft_is_saved_but_never_replaces_a_file(tmp_path, monkeypatch):
+    output = tmp_path / "text.md"
+    play(monkeypatch, ["good", "worse"], [marks(4, 4, 3), marks(2, 2, 2)])
+    monkeypatch.setattr("sys.argv", ["agents.py", "brief", "--rounds", "2", "--save", str(output)])
+    agents.main()
+    assert output.read_text(encoding="utf-8") == "good\n"
+    with pytest.raises(ValueError, match="already exists"):
+        agents.main()
