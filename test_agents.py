@@ -52,3 +52,14 @@ def test_the_best_draft_is_saved_but_never_replaces_a_file(tmp_path, monkeypatch
     assert output.read_text(encoding="utf-8") == "good\n"
     with pytest.raises(ValueError, match="already exists"):
         agents.main()
+
+
+def test_the_brief_can_come_from_a_file(tmp_path, monkeypatch):
+    (tmp_path / "brief.txt").write_text("Explain rain.\nFor children.", encoding="utf-8")
+    prompts = play(monkeypatch, ["draft"], [marks(5, 5, 5)])
+    monkeypatch.setattr("sys.argv", ["agents.py", f"@{tmp_path / 'brief.txt'}"])
+    agents.main()
+    assert prompts == ["Explain rain.\nFor children."]
+    monkeypatch.setattr("sys.argv", ["agents.py", "  "])
+    with pytest.raises(ValueError, match="empty"):
+        agents.main()
