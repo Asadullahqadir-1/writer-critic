@@ -29,6 +29,8 @@ Add `--show` to print the draft of every round, so you can see what the editor c
 
 For a longer brief, put it in a file and run `python agents.py "@brief.txt"`.
 
+Add `--log rounds.json` to keep every draft with its marks.
+
 Add `--save rainbow.md` to keep the best draft in a new file.
 
 ## How it works

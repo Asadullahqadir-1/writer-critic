@@ -2,6 +2,7 @@
        python agents.py "A cover letter for a bakery" --draft mine.txt     improves your own text
        python agents.py @brief.txt          reads a longer brief from a file"""
 import argparse
+import json
 import re
 from pathlib import Path
 
@@ -85,10 +86,13 @@ def main():
     parser.add_argument("--avoid", default="", help="words that must not be in the text, separated by commas")
     parser.add_argument("--show", action="store_true", help="also print the draft of every round")
     parser.add_argument("--draft", type=Path, help="start from your own text instead of a new one")
+    parser.add_argument("--log", type=Path, help="write every draft with its marks to a new JSON file")
     parser.add_argument("--save", type=Path, help="write the best draft to a new file")
     args = parser.parse_args()
     if args.save and args.save.exists():
         raise ValueError(f"{args.save} already exists. Choose another name.")
+    if args.log and args.log.exists():
+        raise ValueError(f"{args.log} already exists. Choose another name.")
     if args.rounds < 1 or args.words < 1:
         raise ValueError("--rounds and --words must be at least 1.")
 
@@ -102,11 +106,14 @@ def main():
     if args.draft and not own.strip():
         raise ValueError(f"{args.draft} is empty.")
 
-    lengths = []
+    lengths, log = [], []
     must, avoid = ([w.strip() for w in listed.split(",") if w.strip()] for listed in (args.must, args.avoid))
 
     def report(number, marks, length, draft):
         lengths.append((length, len(missing(draft, must)) + sum(not missing(draft, [w]) for w in avoid)))
+        log.append({"round": number, "words": length, **marks.model_dump(), "draft": draft})
+        if args.log:  # after every round, so stopping early keeps the finished ones
+            args.log.write_text(json.dumps(log, indent=2, ensure_ascii=False), encoding="utf-8")
         if args.show:
             print(f"\n{draft}\n")
         print(f"Round {number}: brief {marks.answers_the_brief}/5, clear {marks.clear}/5, "

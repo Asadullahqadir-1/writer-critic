@@ -110,3 +110,14 @@ def test_unwanted_words_are_removed(monkeypatch):
     prompts = play(monkeypatch, ["A very good day", "A good day"], [marks(5, 5, 5), marks(4, 4, 4)])
     text, history = write("brief", 10, 3, avoid=["very", "nice"])
     assert text == "A good day" and "Remove the words: very." in prompts[1] and "nice" not in prompts[1]
+
+
+def test_every_round_is_kept_in_the_log(monkeypatch, tmp_path):
+    import json
+    play(monkeypatch, ["one", "two"], [marks(2, 4, 4, "More detail"), marks(4, 4, 4)])
+    monkeypatch.setattr("sys.argv", ["agents.py", "brief", "--log", str(tmp_path / "log.json")])
+    agents.main()
+    log = json.loads((tmp_path / "log.json").read_text(encoding="utf-8"))
+    assert [(r["round"], r["draft"], r["clear"]) for r in log] == [(1, "one", 4), (2, "two", 4)] and log[0]["fixes"] == ["More detail"]
+    with pytest.raises(ValueError, match="already exists"):
+        agents.main()
