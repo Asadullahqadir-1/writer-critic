@@ -20,6 +20,8 @@ python agents.py "Explain how rainbows form to a 10 year old" --words 120
 python agents.py "Invite the neighbours to a street party" --tone "warm and simple"
 ```
 
+Add `--must "Monday, free entry"` for words that have to be in the text. Code checks them, not the model.
+
 To improve a text you already have, add `--draft mine.txt`.
 
 Add `--show` to print the draft of every round, so you can see what the editor changed.

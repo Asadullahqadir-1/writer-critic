@@ -95,5 +95,12 @@ def test_your_own_text_is_the_first_draft(tmp_path, monkeypatch, capsys):
 def test_the_best_round_matches_the_draft_that_was_kept(monkeypatch):
     play(monkeypatch, ["far too long for this", "short one", "short two"], [marks(5, 5, 5), marks(3, 3, 3), marks(3, 3, 3)])
     lengths = []
-    text, history = write("brief", 3, 3, lambda number, m, length, draft: lengths.append(length))
+    text, history = write("brief", 3, 3, lambda number, m, length, draft: lengths.append((length, 0)))
     assert (text, agents.best_round(history, lengths, 3)) == ("short one", 2)
+
+
+def test_required_words_are_checked_in_code(monkeypatch):
+    prompts = play(monkeypatch, ["Come along", "Come on Monday, free  entry"], [marks(5, 5, 5), marks(4, 4, 4)])
+    text, history = write("brief", 10, 3, must=["monday", "Free entry"])
+    assert text.startswith("Come on Monday") and len(history) == 2 and "Use the words: monday, Free entry." in prompts[1]
+    assert agents.missing("The mondays", ["Monday"]) == ["Monday"]
