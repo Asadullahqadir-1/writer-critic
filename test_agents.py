@@ -127,3 +127,9 @@ def test_a_stricter_pass_mark_takes_more_rounds(monkeypatch):
     for enough, rounds in ((4, 1), (5, 2)):
         play(monkeypatch, ["one", "two"], [marks(4, 4, 4), marks(5, 5, 5)])
         assert len(write("brief", 10, 3, enough=enough)[1]) == rounds
+
+
+def test_a_text_that_is_too_short_is_extended(monkeypatch):
+    prompts = play(monkeypatch, ["one two", "one two three four"], [marks(5, 5, 5), marks(4, 4, 4)])
+    text, _ = write("brief", 10, 3, at_least=4)
+    assert text == "one two three four" and "It has 2 words and needs at least 4." in prompts[1]
