@@ -121,3 +121,9 @@ def test_every_round_is_kept_in_the_log(monkeypatch, tmp_path):
     assert [(r["round"], r["draft"], r["clear"]) for r in log] == [(1, "one", 4), (2, "two", 4)] and log[0]["fixes"] == ["More detail"]
     with pytest.raises(ValueError, match="already exists"):
         agents.main()
+
+
+def test_a_stricter_pass_mark_takes_more_rounds(monkeypatch):
+    for enough, rounds in ((4, 1), (5, 2)):
+        play(monkeypatch, ["one", "two"], [marks(4, 4, 4), marks(5, 5, 5)])
+        assert len(write("brief", 10, 3, enough=enough)[1]) == rounds

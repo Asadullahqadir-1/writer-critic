@@ -38,6 +38,7 @@ Add `--save rainbow.md` to keep the best draft in a new file.
 1. The writer produces a draft.
 2. The critic marks it for the brief, clarity and detail, and lists up to three fixes.
 3. The writer revises. This repeats until every mark is 4 or more, or the rounds run out.
+   `--pass 5` is stricter.
 4. The best draft is kept, because a rewrite is sometimes worse.
 
 ## Limits

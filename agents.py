@@ -39,7 +39,7 @@ def missing(draft: str, must: list[str]) -> list[str]:
     return [w for w in must if not re.search(rf"(?<!\w){re.escape(' '.join(w.lower().split()))}(?!\w)", text)]
 
 
-def write(brief: str, words: int, rounds: int, report=lambda *a: None, tone: str = "", draft: str = "", must: list[str] = [], avoid: list[str] = []) -> tuple[str, list[Marks]]:
+def write(brief: str, words: int, rounds: int, report=lambda *a: None, tone: str = "", draft: str = "", must: list[str] = [], avoid: list[str] = [], enough: int = PASS_MARK) -> tuple[str, list[Marks]]:
     """Return the best draft, which is not always the last one, and the marks for every round."""
     writer = f"You are a careful writer. Use at most {words} words. Reply with the text only." + (f" Tone: {tone}." if tone else "") + (f" Use these words: {', '.join(must)}." if must else "")
     writer += f" Never use these words: {', '.join(avoid)}." if avoid else ""
@@ -56,10 +56,10 @@ def write(brief: str, words: int, rounds: int, report=lambda *a: None, tone: str
         score = (0 if too_long else 1, -len(absent + banned), marks.total)
         if score > best_score:
             best, best_score = draft, score
-        if marks.lowest >= PASS_MARK and not too_long and not absent and not banned:
+        if marks.lowest >= enough and not too_long and not absent and not banned:
             break
         if number < rounds:
-            weak = [name.replace("_", " ") for name in ("answers_the_brief", "clear", "specific") if getattr(marks, name) < PASS_MARK]
+            weak = [name.replace("_", " ") for name in ("answers_the_brief", "clear", "specific") if getattr(marks, name) < enough]
             fixes = [f for f in marks.fixes if f.strip()][:3]
             if not fixes and weak:  # a small model sometimes gives low marks without saying why
                 fixes = [f"An editor gave low marks for: {', '.join(weak)}. Improve that."]
@@ -86,6 +86,7 @@ def main():
     parser.add_argument("--avoid", default="", help="words that must not be in the text, separated by commas")
     parser.add_argument("--show", action="store_true", help="also print the draft of every round")
     parser.add_argument("--draft", type=Path, help="start from your own text instead of a new one")
+    parser.add_argument("--pass", dest="enough", type=int, choices=range(1, 6), default=PASS_MARK, help="stop when every mark is at least this")
     parser.add_argument("--log", type=Path, help="write every draft with its marks to a new JSON file")
     parser.add_argument("--save", type=Path, help="write the best draft to a new file")
     args = parser.parse_args()
@@ -121,7 +122,7 @@ def main():
         for fix in marks.fixes[:3]:
             print(f"  - {fix}")
 
-    text, history = write(brief, args.words, args.rounds, report, args.tone.strip(), own, must, avoid)
+    text, history = write(brief, args.words, args.rounds, report, args.tone.strip(), own, must, avoid, args.enough)
     if len(history) > 1:
         print(f"\nBest draft: round {best_round(history, lengths, args.words)} of {len(history)}")
     print("\n" + text)
