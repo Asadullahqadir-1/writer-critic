@@ -58,6 +58,12 @@ def write(brief: str, words: int, rounds: int, report=lambda *a: None, tone: str
     return best, history
 
 
+def best_round(history: list[Marks], lengths: list[int], words: int) -> int:
+    """The round that write() chose: a draft of the right length first, then the most marks, then the earliest."""
+    scores = [(length <= words, marks.total) for marks, length in zip(history, lengths)]
+    return scores.index(max(scores)) + 1
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("brief")
@@ -83,7 +89,10 @@ def main():
     if args.draft and not own.strip():
         raise ValueError(f"{args.draft} is empty.")
 
+    lengths = []
+
     def report(number, marks, length, draft):
+        lengths.append(length)
         if args.show:
             print(f"\n{draft}\n")
         print(f"Round {number}: brief {marks.answers_the_brief}/5, clear {marks.clear}/5, "
@@ -91,7 +100,9 @@ def main():
         for fix in marks.fixes[:3]:
             print(f"  - {fix}")
 
-    text = write(brief, args.words, args.rounds, report, args.tone.strip(), own)[0]
+    text, history = write(brief, args.words, args.rounds, report, args.tone.strip(), own)
+    if len(history) > 1:
+        print(f"\nBest draft: round {best_round(history, lengths, args.words)} of {len(history)}")
     print("\n" + text)
     if args.save:
         args.save.write_text(text + "\n", encoding="utf-8")

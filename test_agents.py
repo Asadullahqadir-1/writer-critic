@@ -90,3 +90,10 @@ def test_your_own_text_is_the_first_draft(tmp_path, monkeypatch, capsys):
     (tmp_path / "mine.txt").write_text(" ", encoding="utf-8")
     with pytest.raises(ValueError, match="is empty"):
         agents.main()
+
+
+def test_the_best_round_matches_the_draft_that_was_kept(monkeypatch):
+    play(monkeypatch, ["far too long for this", "short one", "short two"], [marks(5, 5, 5), marks(3, 3, 3), marks(3, 3, 3)])
+    lengths = []
+    text, history = write("brief", 3, 3, lambda number, m, length, draft: lengths.append(length))
+    assert (text, agents.best_round(history, lengths, 3)) == ("short one", 2)
