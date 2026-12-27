@@ -104,3 +104,9 @@ def test_required_words_are_checked_in_code(monkeypatch):
     text, history = write("brief", 10, 3, must=["monday", "Free entry"])
     assert text.startswith("Come on Monday") and len(history) == 2 and "Use the words: monday, Free entry." in prompts[1]
     assert agents.missing("The mondays", ["Monday"]) == ["Monday"]
+
+
+def test_unwanted_words_are_removed(monkeypatch):
+    prompts = play(monkeypatch, ["A very good day", "A good day"], [marks(5, 5, 5), marks(4, 4, 4)])
+    text, history = write("brief", 10, 3, avoid=["very", "nice"])
+    assert text == "A good day" and "Remove the words: very." in prompts[1] and "nice" not in prompts[1]

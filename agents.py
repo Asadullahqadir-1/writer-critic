@@ -38,9 +38,10 @@ def missing(draft: str, must: list[str]) -> list[str]:
     return [w for w in must if not re.search(rf"(?<!\w){re.escape(' '.join(w.lower().split()))}(?!\w)", text)]
 
 
-def write(brief: str, words: int, rounds: int, report=lambda *a: None, tone: str = "", draft: str = "", must: list[str] = []) -> tuple[str, list[Marks]]:
+def write(brief: str, words: int, rounds: int, report=lambda *a: None, tone: str = "", draft: str = "", must: list[str] = [], avoid: list[str] = []) -> tuple[str, list[Marks]]:
     """Return the best draft, which is not always the last one, and the marks for every round."""
     writer = f"You are a careful writer. Use at most {words} words. Reply with the text only." + (f" Tone: {tone}." if tone else "") + (f" Use these words: {', '.join(must)}." if must else "")
+    writer += f" Never use these words: {', '.join(avoid)}." if avoid else ""
     asked = f"Brief: {brief}" + (f"\nTone: {tone}" if tone else "")
     draft, history = draft.strip() or ask(writer, brief), []
     best, best_score = draft, (-1,)
@@ -48,13 +49,13 @@ def write(brief: str, words: int, rounds: int, report=lambda *a: None, tone: str
         marks = ask_json(CRITIC, f"{asked}\n\nDraft:\n{draft}", Marks)
         length = len(draft.split())
         too_long = length > words  # counted in code, because models count badly
-        absent = missing(draft, must)
+        absent, banned = missing(draft, must), [w for w in avoid if not missing(draft, [w])]
         history.append(marks)
         report(number, marks, length, draft)
-        score = (0 if too_long else 1, -len(absent), marks.total)
+        score = (0 if too_long else 1, -len(absent + banned), marks.total)
         if score > best_score:
             best, best_score = draft, score
-        if marks.lowest >= PASS_MARK and not too_long and not absent:
+        if marks.lowest >= PASS_MARK and not too_long and not absent and not banned:
             break
         if number < rounds:
             weak = [name.replace("_", " ") for name in ("answers_the_brief", "clear", "specific") if getattr(marks, name) < PASS_MARK]
@@ -63,6 +64,7 @@ def write(brief: str, words: int, rounds: int, report=lambda *a: None, tone: str
                 fixes = [f"An editor gave low marks for: {', '.join(weak)}. Improve that."]
             fixes += ([f"Cut it from {length} to under {words} words."] if too_long else [])
             fixes += [f"Use the words: {', '.join(absent)}."] if absent else []
+            fixes += [f"Remove the words: {', '.join(banned)}."] if banned else []
             draft = ask(writer, f"Brief: {brief}\n\nYour draft:\n{draft}\n\nMake these changes:\n- " + "\n- ".join(fixes))
     return best, history
 
@@ -80,6 +82,7 @@ def main():
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--tone", default="", help="for example: warm and simple")
     parser.add_argument("--must", default="", help="words that must be in the text, separated by commas")
+    parser.add_argument("--avoid", default="", help="words that must not be in the text, separated by commas")
     parser.add_argument("--show", action="store_true", help="also print the draft of every round")
     parser.add_argument("--draft", type=Path, help="start from your own text instead of a new one")
     parser.add_argument("--save", type=Path, help="write the best draft to a new file")
@@ -99,10 +102,11 @@ def main():
     if args.draft and not own.strip():
         raise ValueError(f"{args.draft} is empty.")
 
-    lengths, must = [], [w.strip() for w in args.must.split(",") if w.strip()]
+    lengths = []
+    must, avoid = ([w.strip() for w in listed.split(",") if w.strip()] for listed in (args.must, args.avoid))
 
     def report(number, marks, length, draft):
-        lengths.append((length, len(missing(draft, must))))
+        lengths.append((length, len(missing(draft, must)) + sum(not missing(draft, [w]) for w in avoid)))
         if args.show:
             print(f"\n{draft}\n")
         print(f"Round {number}: brief {marks.answers_the_brief}/5, clear {marks.clear}/5, "
@@ -110,7 +114,7 @@ def main():
         for fix in marks.fixes[:3]:
             print(f"  - {fix}")
 
-    text, history = write(brief, args.words, args.rounds, report, args.tone.strip(), own, must)
+    text, history = write(brief, args.words, args.rounds, report, args.tone.strip(), own, must, avoid)
     if len(history) > 1:
         print(f"\nBest draft: round {best_round(history, lengths, args.words)} of {len(history)}")
     print("\n" + text)

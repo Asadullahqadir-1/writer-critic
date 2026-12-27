@@ -21,6 +21,7 @@ python agents.py "Invite the neighbours to a street party" --tone "warm and simp
 ```
 
 Add `--must "Monday, free entry"` for words that have to be in the text. Code checks them, not the model.
+`--avoid "very, really"` does the opposite.
 
 To improve a text you already have, add `--draft mine.txt`.
 
