@@ -138,3 +138,9 @@ def test_a_text_that_is_too_short_is_extended(monkeypatch):
 def test_curly_apostrophes_are_the_same_as_straight_ones():
     assert agents.missing("We don\u2019t stop", ["don't"]) == []
     assert agents.missing("We don't stop", ["don\u2019t", "never"]) == ["never"]
+
+
+def test_long_sentences_are_sent_back(monkeypatch):
+    prompts = play(monkeypatch, ["one two three four. five", "one two. three four"], [marks(5, 5, 5), marks(4, 4, 4)])
+    text, history = write("brief", 10, 3, sentence=3)
+    assert text == "one two. three four" and len(history) == 2 and "one two three four." in prompts[1]

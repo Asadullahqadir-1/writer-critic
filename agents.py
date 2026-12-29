@@ -39,7 +39,12 @@ def missing(draft: str, must: list[str]) -> list[str]:
     return [w for w in must if not re.search(rf"(?<!\w){re.escape(plain(w))}(?!\w)", plain(draft))]
 
 
-def write(brief: str, words: int, rounds: int, report=lambda *a: None, tone: str = "", draft: str = "", must: list[str] = [], avoid: list[str] = [], enough: int = PASS_MARK, at_least: int = 0) -> tuple[str, list[Marks]]:
+def long_sentences(draft: str, most: int) -> list[str]:
+    """Sentences with more words than allowed. Long sentences are the most common reason a text is hard to read."""
+    return [s for s in re.split(r"(?<=[.!?\u06d4\u061f])\s+|\n+", draft) if len(s.split()) > most] if most else []
+
+
+def write(brief: str, words: int, rounds: int, report=lambda *a: None, tone: str = "", draft: str = "", must: list[str] = [], avoid: list[str] = [], enough: int = PASS_MARK, at_least: int = 0, sentence: int = 0) -> tuple[str, list[Marks]]:
     """Return the best draft, which is not always the last one, and the marks for every round."""
     writer = f"You are a careful writer. Use at most {words} words. Reply with the text only." + (f" Tone: {tone}." if tone else "") + (f" Use these words: {', '.join(must)}." if must else "")
     writer += f" Never use these words: {', '.join(avoid)}." if avoid else ""
@@ -52,12 +57,13 @@ def write(brief: str, words: int, rounds: int, report=lambda *a: None, tone: str
         too_short = length < at_least
         too_long = length > words  # counted in code, because models count badly
         absent, banned = missing(draft, must), [w for w in avoid if not missing(draft, [w])]
+        wordy = long_sentences(draft, sentence)
         history.append(marks)
         report(number, marks, length, draft)
-        score = (0 if too_long or too_short else 1, -len(absent + banned), marks.total)
+        score = (0 if too_long or too_short else 1, -len(absent + banned + wordy), marks.total)
         if score > best_score:
             best, best_score = draft, score
-        if marks.lowest >= enough and not too_long and not too_short and not absent and not banned:
+        if marks.lowest >= enough and not too_long and not too_short and not absent and not banned and not wordy:
             break
         if number < rounds:
             weak = [name.replace("_", " ") for name in ("answers_the_brief", "clear", "specific") if getattr(marks, name) < enough]
@@ -68,6 +74,7 @@ def write(brief: str, words: int, rounds: int, report=lambda *a: None, tone: str
             fixes += [f"Add detail. It has {length} words and needs at least {at_least}."] if too_short else []
             fixes += [f"Use the words: {', '.join(absent)}."] if absent else []
             fixes += [f"Remove the words: {', '.join(banned)}."] if banned else []
+            fixes += [f"Split this sentence, it has more than {sentence} words: {wordy[0]}"] if wordy else []
             draft = ask(writer, f"Brief: {brief}\n\nYour draft:\n{draft}\n\nMake these changes:\n- " + "\n- ".join(fixes))
     return best, history
 
@@ -83,6 +90,7 @@ def main():
     parser.add_argument("brief")
     parser.add_argument("--words", type=int, default=150)
     parser.add_argument("--at-least", type=int, default=0, help="the smallest number of words")
+    parser.add_argument("--sentence", type=int, default=0, help="the most words in one sentence, such as 20")
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--tone", default="", help="for example: warm and simple")
     parser.add_argument("--must", default="", help="words that must be in the text, separated by commas")
@@ -116,7 +124,7 @@ def main():
     must, avoid = ([w.strip() for w in listed.split(",") if w.strip()] for listed in (args.must, args.avoid))
 
     def report(number, marks, length, draft):
-        lengths.append((length, len(missing(draft, must)) + sum(not missing(draft, [w]) for w in avoid)))
+        lengths.append((length, len(missing(draft, must)) + sum(not missing(draft, [w]) for w in avoid) + len(long_sentences(draft, args.sentence))))
         log.append({"round": number, "words": length, **marks.model_dump(), "draft": draft})
         if args.log:  # after every round, so stopping early keeps the finished ones
             args.log.write_text(json.dumps(log, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -127,7 +135,7 @@ def main():
         for fix in marks.fixes[:3]:
             print(f"  - {fix}")
 
-    text, history = write(brief, args.words, args.rounds, report, args.tone.strip(), own, must, avoid, args.enough, args.at_least)
+    text, history = write(brief, args.words, args.rounds, report, args.tone.strip(), own, must, avoid, args.enough, args.at_least, args.sentence)
     if len(history) > 1:
         print(f"\nBest draft: round {best_round(history, lengths, args.words, args.at_least)} of {len(history)}")
     print("\n" + text)

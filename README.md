@@ -26,7 +26,8 @@ python agents.py "Invite the neighbours to a street party" --tone "warm and simp
 Add `--must "Monday, free entry"` for words that have to be in the text. Code checks them, not the model.
 `--avoid "very, really"` does the opposite.
 
-Add `--at-least 100` if the text must not be too short.
+Add `--at-least 100` if the text must not be too short, and `--sentence 20` if no sentence may have
+more than 20 words. Code counts both.
 
 To improve a text you already have, add `--draft mine.txt`.
 
