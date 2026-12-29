@@ -133,3 +133,8 @@ def test_a_text_that_is_too_short_is_extended(monkeypatch):
     prompts = play(monkeypatch, ["one two", "one two three four"], [marks(5, 5, 5), marks(4, 4, 4)])
     text, _ = write("brief", 10, 3, at_least=4)
     assert text == "one two three four" and "It has 2 words and needs at least 4." in prompts[1]
+
+
+def test_curly_apostrophes_are_the_same_as_straight_ones():
+    assert agents.missing("We don\u2019t stop", ["don't"]) == []
+    assert agents.missing("We don't stop", ["don\u2019t", "never"]) == ["never"]
